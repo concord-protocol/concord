@@ -584,7 +584,7 @@ A Refounding starts a fresh Guestbook, so its Refounder re-issues in its own nam
 
 ### 3.5 Kind 3315 — Nickname
 
-What the target goes by in this Community (CORD-04 §10), at most 32 characters with no control characters; `""` clears it. A member's own takes `CHANGE_NICKNAME` and cites nothing. Anyone else's takes `MANAGE_NICKNAMES` server-wide and a strict outrank of the target, citing the signer's Grant in `vac` (absent when the owner acts). Per target, the newest by millisecond time decides, the lower rumor id breaking a tie, among those whose signers the Roster lets name the target.
+What the target goes by in this Community (CORD-04 §10), at most 32 characters with no control characters; `""` clears it. It may carry an encrypted picture too, a `picture` tag and its `imeta`. A member's own takes `CHANGE_NICKNAME` and cites nothing. Anyone else's takes `MANAGE_NICKNAMES` server-wide and a strict outrank of the target, citing the signer's Grant in `vac` (absent when the owner acts). Per target, the newest by millisecond time decides, the lower rumor id breaking a tie, among those whose signers the Roster lets name the target.
 
 ```jsonc
 // A member names themselves
@@ -611,7 +611,30 @@ What the target goes by in this Community (CORD-04 §10), at most 32 characters 
   ],
   "created_at": 1722411000
 }
+
+// A member names themselves and sets their picture there
+{
+  "kind": 3315,
+  "pubkey": "<member>",
+  "content": "Moth",
+  "tags": [
+    ["p", "<member pubkey>"],
+    ["picture", "https://blossom.example/7c3d…04"],
+    ["imeta",
+      "url https://blossom.example/7c3d…04",
+      "m image/webp",
+      "x 7c3d…04",
+      "ox 9b81…e2",
+      "encryption-algorithm aes-gcm",
+      "decryption-key 5f0c…",
+      "decryption-nonce 8a21…"],
+    ["ms", "512"]
+  ],
+  "created_at": 1722412000
+}
 ```
+
+A picture rides its Nickname whole: the newest decides both, so a writer carries the standing `picture` and its `imeta` onto every Nickname it writes unless it means to change or clear it. The image is encrypted as a Community's icon is (`x` the ciphertext's hash, `ox` the plaintext's), and a reader shows it only once decrypted and matched to `ox`.
 
 A Refounding starts a fresh Guestbook and only its Nicknames count. The Refounder carries each one someone set for another member it re-keyed and could set itself, dated as first issued to the millisecond; each member carries their own, as the identical rumor.
 
