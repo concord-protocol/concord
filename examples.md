@@ -49,6 +49,7 @@ Conventions used throughout:
 | 3308 · vsk 16 | Tenure | [§4 vsk 16](#vsk-16--tenure-cord-04-9) |
 | 3308 · vsk 17 | Channel sync | [§4 vsk 17](#vsk-17--channel-sync-cord-04-8) |
 | 3308 · vsk 18 | Writers ledger | [§4 vsk 18](#vsk-18--writers-ledger-cord-03-1) |
+| 3308 · vsk 19 | Emoji Set | [§4 vsk 19](#vsk-19--emoji-set-cord-04-11) |
 | 3308 · vsk 10 | Dissolved tombstone | [§4 vsk 10](#vsk-10--dissolved-tombstone-cord-02-9) |
 | 3308 · vsk 2, 3, 4, 13–18 | Byte-exact contents, real values | [§4.1](#41-byte-exact-contents) |
 | 3303 | Rekey blobs (rotations) | [§5.1](#51-rotations) |
@@ -203,6 +204,26 @@ A **Role mention** names the Role in the text as `@` and its name, with a `["rol
 }
 ```
 
+A **custom emoji** from the Community's Emoji Set (CORD-04 §11, vsk 19) is written as NIP-30 writes one, with an `imeta` carrying the keys to its encrypted image, copied from the set's entry. The message shows it on its own, without the set, and keeps it after the set drops it. The `imeta` is not an attachment: a client shows the image in the text, never among the message's files:
+
+```jsonc
+{
+  "kind": 9,
+  "pubkey": "<author>",
+  "content": "see you all at 8 :party-parrot:",
+  "tags": [
+    ["channel", "<channel_id>"],
+    ["epoch", "0"],
+    ["emoji", "party-parrot", "https://blossom.example/…"],   // no set address: the set isn't public
+    ["imeta", "url https://blossom.example/…", "m image/gif",
+              "encryption-algorithm aes-gcm", "decryption-key <hex>", "decryption-nonce <hex>",
+              "ox <sha256 hex of the image>"],    // the entry's pointer, its hash as ox
+    ["ms", "640"]
+  ],
+  "created_at": 1686840500
+}
+```
+
 ### 2.2 Kind 1111 — Threaded reply
 
 A **threaded reply** is a distinct action from an inline quote: it lives in a thread hanging off its root, not as a top-level timeline row. It is a NIP-22 comment (kind `1111`), not a kind 9 — reusing `q` for this would conflate "quote this inline" with "reply in a thread". Uppercase `K`/`E`/`P` pin the immutable *thread root*; lowercase `k`/`e`/`p` pin the *immediate parent*. All ids are *rumor* ids (never the outer wrap's). When the parent is itself a reply, its uppercase root tags are inherited verbatim, so the root stays stable at any nesting depth:
@@ -247,6 +268,29 @@ NIP-25 shape: `content` is the reaction (`"+"`, an emoji, …), tags name the re
     ["k", "9"]
   ],
   "created_at": 1686840350
+}
+```
+
+A custom emoji reaction puts the `:shortcode:` in `content` (NIP-25) and carries the same `emoji` and `imeta` tags a message does (§2.1). Reactions showing the same shortcode with the same `ox` count together (CORD-04 §11):
+
+```jsonc
+{
+  "kind": 7,
+  "pubkey": "<reactor>",
+  "content": ":party-parrot:",
+  "tags": [
+    ["channel", "<channel_id>"],
+    ["epoch", "0"],
+    ["ms", "208"],
+    ["e", "<message rumor id>"],
+    ["p", "<message author>"],
+    ["k", "9"],
+    ["emoji", "party-parrot", "https://blossom.example/…"],
+    ["imeta", "url https://blossom.example/…", "m image/gif",
+              "encryption-algorithm aes-gcm", "decryption-key <hex>", "decryption-nonce <hex>",
+              "ox <sha256 hex of the image>"]
+  ],
+  "created_at": 1686840560
 }
 ```
 
@@ -639,7 +683,7 @@ The common frame:
 }
 ```
 
-The last two tags **mark** the edition (CORD-04 §1). Every edition in a Community on Roles v2 (one whose owner has published `@everyone`, vsk 13) carries them, and so does every vsk 13 to 18 edition in any Community. A marked edition's hash also covers its signer's key, so the next edition's `ep` names who signed as well as what. A reader refuses a marked edition bound to another Community, an `eh` other than `"2"`, and an unmarked edition of vsk 13 to 18.
+The last two tags **mark** the edition (CORD-04 §1). Every edition in a Community on Roles v2 (one whose owner has published `@everyone`, vsk 13) carries them, and so does every vsk 13 to 19 edition in any Community. A marked edition's hash also covers its signer's key, so the next edition's `ep` names who signed as well as what. A reader refuses a marked edition bound to another Community, an `eh` other than `"2"`, and an unmarked edition of vsk 13 to 19.
 
 Per-`vsk` `content` payloads:
 
@@ -908,6 +952,30 @@ Deleting a Category unfiles its Channels, which render uncategorized, and leaves
 ```
 
 A writer entry names the root epoch it was minted under (`root`), so a Refounding retires it, and its minter (`by`, the edition's signer). `at`, `epoch`, `root` and `from` are JSON numbers, writer epochs below 2^53. A Locked window's entry carries `"locked": true`, and the top-level `seal` names the Channel's newest seal, carried by every edition and out of the cap's reach: a reader that predates either carries it verbatim, reading the window as one that gates posting alone.
+
+### vsk 19 — Emoji Set (CORD-04 §11)
+
+`eid` = `emoji_locator(community_id)` (CORD-02 A.6). One set per Community, replaced entire on every edit; signer must hold `MANAGE_EMOJI`. The edition carries only a pointer to the list, an encrypted blob like the icon's (vsk 0), so it stays about the same size however many emoji there are:
+
+```jsonc
+{ "set": { "url": "https://blossom.example/…", "key": "<hex>", "nonce": "<hex>", "hash": "<sha256 hex>" } }
+{}                                                // set absent: an empty set
+```
+
+The list, fetched from `set.url`, decrypted and checked against `hash`. Each image is its own encrypted blob, and an edit that keeps an image keeps its pointer:
+
+```jsonc
+{ "emoji": [
+    { "shortcode": "blob_wave",
+      "image": { "url": "https://blossom.example/…", "key": "<hex>", "nonce": "<hex>", "hash": "<sha256 hex>" },
+      "m": "image/png" },
+    { "shortcode": "party-parrot",
+      "image": { "url": "https://blossom.example/…", "key": "<hex>", "nonce": "<hex>", "hash": "<sha256 hex>" },
+      "m": "image/gif" }
+] }
+```
+
+A shortcode is 1 to 32 bytes over `0-9A-Za-z_-`, the first of any repeat kept; `m` is PNG, GIF, WebP or JPEG; a reader keeps the first 500 entries. An edition that doesn't parse, or a list that opens but doesn't parse, reads as an empty list. A list that can't be fetched or opened is unavailable, not empty: any copy matching `hash` stands in for it, and nobody edits from it unless no copy can be had and their user confirms starting over. Removing an emoji never deletes its image. A message or reaction using an emoji carries the image's pointer itself (§2.1, §2.3).
 
 ### vsk 10 — Dissolved tombstone (CORD-02 §9)
 
