@@ -12,13 +12,13 @@
 
 **End-to-end encrypted communities and channels, built on open infrastructure.**
 
-Concord is a protocol for running communities and channels over [Nostr](https://github.com/nostr-protocol/nostr), with no company, no central server, and no intermediary holding your messages or deciding who is in charge. Think of the familiar structure of a platform like Discord, channels, roles, and communities, but where the encryption is real and no single entity controls the room.
+Concord is a protocol for running communities and channels over [Nostr](https://github.com/nostr-protocol/nostr), with no company and no intermediary holding your messages or deciding who is in charge. Think of the familiar structure of a platform like Discord, channels, roles, and communities, but where the encryption is real and no single entity controls the room.
 
 ## Why Concord?
 
 Every group chat you have ever used has a computer in the middle. It holds every message, knows every member, and is the final authority on who can do what. You trust it to stay online, keep your data private, and never turn on you. It can be subpoenaed, hacked, sold, or switched off. And when it is, your community dies with it.
 
-Concord deletes that computer. The three jobs a central server does get split into pieces that need to trust nobody:
+Concord splits that computer's three jobs into pieces that need to trust nobody:
 
 - **Storage & delivery** → dumb, interchangeable **relays** that only ever see encrypted blobs addressed to rotating, meaningless labels. One misbehaves? Use the others.
 - **"Who's a member?"** → **key possession.** If you can decrypt the room, you're in it. There is no list to enforce.
